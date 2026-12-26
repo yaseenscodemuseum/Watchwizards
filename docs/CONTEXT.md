@@ -74,20 +74,9 @@ graph TD
     H --> I[Final Selection]
 ```
 
-## 🤖 AI Provider Chain
+## 🤖 AI and ranking
 
-Recommendations work with **any single provider configured** — the system tries them in order and falls back automatically:
-
-| Priority | Provider | Model | API Key |
-|----------|----------|-------|---------|
-| 1 | Claude | Opus 4.8 | `ANTHROPIC_API_KEY` |
-| 2 | Gemini | 2.5 Flash | `GEMINI_API_KEY` |
-| 3 | Gemini | 2.0 Flash | `GEMINI_API_KEY` |
-| 4 | OpenAI | GPT-4o-mini | `OPENAI_API_KEY` |
-| 5 | Tencent | Hy3 | `OPENROUTER_API_KEY` |
-| 6 | OpenAI (open-weight) | GPT-OSS-120B | `OPENROUTER_API_KEY` |
-
-Set at least one key in `.env.local`. Gemini uses a single key for both models; OpenRouter uses a single key for both Hy3 and GPT-OSS (both free tier).
+See the [README](../README.md#how-recommendations-work) for the pipeline, providers and settings.
 
 ## 💡 Key Benefits
 

@@ -1,71 +1,62 @@
 # WatchWizards
 
-AI-powered movie and TV show recommendation engine. Pick your languages, genres, plot keywords, and preferred cast — the AI curates 5 titles, then each is verified and enriched against TMDB with posters, ratings, cast, director, and direct IMDb/TMDB links.
+Describe your mood and get five films or shows worth watching, with where to stream them. Alone, or with friends who vote in secret.
 
 ## Features
 
-- **Solo Mode** — personalised recommendations based on content type (movies or shows), language, genre, plot elements, similar titles, preferred year/cast, and maturity filters
-- **Popular Right Now** — the 5 most popular movies and 5 most popular shows released in the past 3 months, pulled live from TMDB
-- **Multi-provider AI** — structured-output recommendations via Claude, Gemini (2.5 Flash / 2.0 Flash), OpenAI, Tencent Hy3, or GPT-OSS-120B (the latter two via OpenRouter). Only providers with a configured key are tried; they fall through best-first, and any single key is enough for the app to work
-- **TMDB enrichment** — every AI suggestion is matched against TMDB by title + year + language (Levenshtein similarity), then enriched with poster, genres, rating, cast, director, and external links
-- **Similar / Different** — after receiving results, request more titles that are similar to or different from the current set
-- **Group Mode** — coming soon
+- **Solo**: say what you want in your own words, or use the options (genre, language, people, years, length, rating, streaming services). Nothing is required.
+- **More like these / Something different**: refine without repeats.
+- **Taste memory**: love, dislike, seen and watchlist, kept in the browser. No account.
+- **Where to watch**: streaming, free and rental options per country, plus trailers and age ratings.
+- **Group**: open a room, share the link, everyone adds their tastes, then vote privately on one shortlist. A title somebody vetoed never beats one nobody did.
+- **Popular right now**: new releases from the last three months.
 
-## Tech Stack
+## How recommendations work
 
-- **Framework**: Next.js 15 (App Router), React 19, TypeScript
-- **Styling**: Custom CSS with Framer Motion animations
-- **AI Providers**: Anthropic Claude, Google Gemini, OpenAI, Tencent Hy3 & GPT-OSS-120B via OpenRouter
-- **Data**: TMDB API, OMDB API
-- **Deployment**: Vercel
+1. **Gather**, in parallel: 14 ideas from an AI model, TMDB's "people also liked" for titles you named or loved, and a TMDB catalogue search.
+2. **Verify** each AI idea against TMDB by title and year, so invented titles and wrong remakes are dropped.
+3. **Filter** on hard limits. If a year range is too narrow it widens by two years, and says so.
+4. **Rank** with reciprocal rank fusion plus genre fit, vote-weighted rating and style. In groups, the least happy person counts extra.
+5. **Pick** five with maximal marginal relevance, so they are real alternatives.
 
-## Getting Started (Local)
+The model only supplies ideas, so any model works, and if every AI is down the catalogue alone still answers.
 
-### Prerequisites
+TMDB's API terms restrict using its content with AI. Prompts therefore hold only the visitor's words and bare titles with years, and a test enforces it. If you plan to grow or earn from this app, ask TMDB for permission first.
 
-- Node.js 18+ and npm
-- At least one AI provider API key (Gemini is the cheapest to start with)
-- A TMDB API key (free at https://www.themoviedb.org/settings/api)
+## Setup
 
-### 1. Clone and install
+Needs Node.js 20.9+ (22.18+ for the tests).
 
 ```bash
-git clone https://github.com/yaseenscodemuseum/Watchwizards.git
-cd Watchwizards
 npm install
+npm run dev:mock   # try everything offline, no keys needed
+npm run dev        # the real thing, needs .env.local
+npm test
+npm run build && npm start
 ```
 
-### 2. Create `.env.local`
+`.env.local`:
 
 ```env
-# --- AI providers (at least one required) ---
-# Tried best-first: Claude -> Gemini 2.5 Flash -> Gemini 2.0 Flash -> OpenAI -> Tencent Hy3 -> GPT-OSS-120B
-# Only providers with a key set will be used.
+# Required, free: https://www.themoviedb.org/settings/api
+TMDB_API_KEY=
 
-# ANTHROPIC_API_KEY=sk-ant-...        # https://console.anthropic.com/settings/keys
-GEMINI_API_KEY=your_gemini_key         # https://aistudio.google.com/app/apikey (powers both Gemini models)
-# OPENAI_API_KEY=sk-proj-...           # https://platform.openai.com/api-keys
-# OPENROUTER_API_KEY=sk-or-...         # https://openrouter.ai/keys (powers Hy3 and GPT-OSS, both free)
+# AI: any one is enough. Tried in this order, free tiers first.
+GEMINI_API_KEY=        # free tier   https://aistudio.google.com/apikey
+GROQ_API_KEY=          # free tier   https://console.groq.com/keys
+OPENROUTER_API_KEY=    # free models https://openrouter.ai/keys
+ANTHROPIC_API_KEY=     # paid
+OPENAI_API_KEY=        # paid
 
-# --- Data providers (required) ---
-TMDB_API_KEY=your_tmdb_key             # https://www.themoviedb.org/settings/api
-OMDB_API_KEY=your_omdb_key             # https://www.omdbapi.com/apikey.aspx (optional)
+# Optional
+OMDB_API_KEY=              # IMDb and Rotten Tomatoes scores, free https://www.omdbapi.com/apikey.aspx
+UPSTASH_REDIS_REST_URL=    # needed for group rooms on Vercel, free https://upstash.com
+UPSTASH_REDIS_REST_TOKEN=
 ```
 
-### 3. Run
+Models get retired, so each one can be changed without touching code: `GEMINI_MODEL`, `GEMINI_LITE_MODEL`, `GROQ_MODEL`, `OPENROUTER_MODEL`, `CLAUDE_MODEL`, `OPENAI_MODEL`. `AI_ORDER=groq,gemini` changes the order. `CUSTOM_AI_URL` and `CUSTOM_AI_MODEL` add any OpenAI-compatible server, such as a local Ollama.
 
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000).
-
-### 4. Build for production
-
-```bash
-npm run build
-npm start
-```
+Without Upstash, rooms live in memory: fine locally or in one container, but not on Vercel.
 
 ## Credits
 
@@ -79,8 +70,8 @@ If you use this repo, please credit me or send me a photo of you using it on one
 
 ## Acknowledgments
 
-- [TMDB](https://www.themoviedb.org/) for the movie and TV database API
-- [Anthropic](https://www.anthropic.com/), [Google AI](https://ai.google.dev/), [OpenAI](https://openai.com/), and [Tencent Hunyuan](https://hunyuan.tencent.com/) for AI capabilities
+- This product uses the [TMDB](https://www.themoviedb.org/) API but is not endorsed or certified by TMDB
+- Streaming availability by [JustWatch](https://www.justwatch.com/)
 - [Vercel](https://vercel.com/) for hosting
 
 ---

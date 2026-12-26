@@ -1,35 +1,16 @@
-import { NextResponse } from 'next/server';
-import { AIService, buildMoviePreferences } from './service';
+import { errorResponse, UserError } from '@/lib/server/http.ts';
+import { rateLimit } from '@/lib/server/rate-limit.ts';
+import { recommend } from '@/lib/server/recommend.ts';
+import { parseRequest } from '@/lib/validate.ts';
+
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   try {
-    const data = await request.json();
-    const options = buildMoviePreferences(data);
-
-    try {
-      const aiService = new AIService();
-      const recommendations = await aiService.getRecommendations(options);
-
-      if (!recommendations?.results || recommendations.results.length === 0) {
-        return NextResponse.json(
-          { error: 'No movies found that match your criteria. Please try different preferences.' },
-          { status: 404 }
-        );
-      }
-
-      return NextResponse.json(recommendations);
-    } catch (error) {
-      console.error('Error processing recommendations:', error);
-      return NextResponse.json(
-        { error: 'Failed to get movie recommendations. Please try again with different preferences.' },
-        { status: 404 }
-      );
-    }
+    await rateLimit(request, 'recommend', 12, 60);
+    const body = await request.json().catch(() => { throw new UserError('That request could not be read.'); });
+    return Response.json(await recommend(parseRequest(body)));
   } catch (error) {
-    console.error('Request processing error:', error);
-    return NextResponse.json(
-      { error: 'Invalid request format' },
-      { status: 400 }
-    );
+    return errorResponse(error);
   }
 }
